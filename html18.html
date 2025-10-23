@@ -1,0 +1,2209 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Electronic Catalog - EduVision (Local Demo)</title>
+    <style>
+        /* Basic Styles */
+        :root {
+            --primary-color: #007bff;
+            --secondary-color: #f8f9fa;
+            --text-color: #333;
+            --error-color: #dc3545;
+            --success-color: #28a745;
+            --border-radius: 6px;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--secondary-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 0;
+            min-height: 100vh;
+        }
+
+        .header {
+            background-color: var(--primary-color);
+            color: white;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo h1 { margin: 0; font-size: 1.5em; }
+        .nav a { color: white; text-decoration: none; margin-left: 20px; }
+        
+        /* Login Screen Styling - MODIFIED FOR CENTERING */
+        #login-screen {
+            display: flex;
+            justify-content: center; /* Horizontal centering */
+            align-items: center;   /* Vertical centering */
+            min-height: 100vh;     /* Take full viewport height */
+            padding: 20px;
+            box-sizing: border-box; /* Include padding in height calculation */
+        }
+        
+        .login-card {
+            max-width: 900px;
+            width: 100%;
+            background: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            border-radius: var(--border-radius);
+            display: flex;
+            flex-wrap: wrap;
+            overflow: hidden;
+        }
+
+        .info-section { flex: 2; padding: 30px; min-width: 300px; }
+        .login-section { flex: 1; background: #f1f1f1; padding: 20px; min-width: 250px; }
+        .login-section h3 { text-align: center; margin-top: 0; }
+        
+        .form-group input, .form-group select { width: 100%; padding: 10px; margin-bottom: 10px; border: 1px solid #ccc; border-radius: var(--border-radius); box-sizing: border-box; }
+        .btn { width: 100%; padding: 10px; background-color: var(--primary-color); color: white; border: none; border-radius: var(--border-radius); cursor: pointer; }
+        .btn:hover { background-color: #0056b3; }
+        
+        #error-message {
+            padding: 10px;
+            margin-bottom: 15px;
+            border-radius: var(--border-radius);
+            text-align: center;
+            display: none;
+            font-weight: bold;
+        }
+        
+        .password-container { position: relative; }
+        .password-toggle { position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #6c757d; font-size: 0.8em; user-select: none; }
+        
+        .footer { text-align: center; padding: 10px; font-size: 0.8em; color: #6c757d; border-top: 1px solid #eee; }
+
+        /* Dashboard Screen Styling */
+        .dashboard-screen {
+            display: none;
+            padding: 40px;
+            margin: 20px auto;
+            max-width: 1200px; 
+            background: white;
+            border-radius: var(--border-radius);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+        }
+        
+        .dashboard-screen h2 { color: var(--primary-color); border-bottom: 2px solid #eee; padding-bottom: 15px; }
+        .card { background: #e9ecef; padding: 15px; border-radius: 4px; margin-bottom: 15px; }
+        .card h4 { margin-top: 0; color: var(--text-color); }
+
+        .logout-btn {
+            background-color: var(--error-color);
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: var(--border-radius);
+            cursor: pointer;
+            float: right;
+        }
+        
+        /* Grid Table Styles */
+        table { width: 100%; border-collapse: collapse; }
+        table th, table td { 
+            padding: 8px; 
+            border: 1px solid #ccc; 
+            text-align: center; 
+            white-space: nowrap; 
+        }
+
+        /* Sticky Column Fix */
+        #grades-grid th:first-child, 
+        #grades-grid td:first-child { 
+            text-align: left; 
+            width: 150px; 
+            min-width: 150px;
+            position: sticky; 
+            left: 0; 
+            z-index: 3; 
+            background: #ffffff; 
+        }
+        #grades-grid th:first-child {
+            background: var(--primary-color);
+            color: white;
+            z-index: 4; 
+        }
+        #grades-grid thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+            background: var(--primary-color);
+            color: white;
+        }
+        
+        /* Student Panel Table */
+        #student-grade-table th, #student-grade-table td {
+            text-align: left;
+        }
+        #student-grade-table th:nth-child(2), #student-grade-table td:nth-child(2) {
+            text-align: center; 
+            width: 80px;
+        }
+        .grade-entry-A { color: var(--error-color); font-weight: bold;}
+        .grade-entry-G { color: var(--success-color); font-weight: bold;}
+
+
+        .grade-cell { 
+            text-align: center; 
+            cursor: pointer; 
+            font-weight: bold; 
+            min-width: 40px; 
+            width: 40px;
+        }
+        .grade-cell:hover { background-color: #d1e7ff; }
+
+        /* Modal Styles */
+        .modal {
+            display: none; 
+            position: fixed; 
+            z-index: 10; 
+            left: 0;
+            top: 0;
+            width: 100%; 
+            height: 100%; 
+            overflow: auto; 
+            background-color: rgba(0,0,0,0.4); 
+        }
+
+        .modal-content {
+            background-color: #fefefe;
+            margin: 10% auto;
+            padding: 20px;
+            border: 1px solid #888;
+            width: 80%; 
+            max-width: 600px; 
+            border-radius: var(--border-radius);
+        }
+
+        .close {
+            color: #aaa;
+            float: right;
+            font-size: 28px;
+            font-weight: bold;
+        }
+
+        .close:hover,
+        .close:focus {
+            color: #000;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        /* Radio Group Styles */
+        .radio-group {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            background-color: #f9f9f9;
+        }
+        .radio-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 5px 0;
+            cursor: pointer;
+        }
+        .radio-item label {
+            font-weight: bold;
+            font-size: 0.9em;
+            color: var(--primary-color);
+        }
+        .radio-item input[type="radio"] {
+            margin-top: 5px;
+            width: 15px;
+            height: 15px;
+            cursor: pointer;
+        }
+
+        /* Complaint Styling */
+        .complaint-box {
+            background-color: #fff3cd; /* Light warning yellow */
+            color: #856404;
+            border: 1px solid #ffeeba;
+            padding: 10px;
+            border-radius: var(--border-radius);
+            margin-top: 10px;
+            font-size: 0.9em;
+        }
+
+        /* Login Button Group Styling */
+        .login-button-group {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+        .login-button-group .btn {
+            width: 50%; /* Distribute width equally */
+            padding: 10px;
+            width: 100%;
+        }
+
+        /* Admin Management List */
+        .management-list {
+            list-style: none;
+            padding: 0;
+        }
+        .management-list h5 {
+            background-color: #007bff;
+            color: white;
+            padding: 8px;
+            margin-top: 20px;
+            margin-bottom: 5px;
+            border-radius: 4px;
+        }
+        .management-list li {
+            background: white;
+            border: 1px solid #ccc;
+            padding: 10px;
+            margin-bottom: 8px;
+            border-radius: 4px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .management-list button {
+            padding: 5px 10px;
+            font-size: 0.9em;
+            margin-left: 5px;
+        }
+        #new-class-input, #new-student-name, #new-student-class {
+            width: 70%;
+            margin-right: 10px;
+        }
+
+        /* Assignment/Linking Styling */
+        .assignment-group {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .assignment-group select {
+            flex: 1;
+            padding: 10px;
+        }
+        .assignment-group button {
+            width: auto;
+            min-width: 120px;
+        }
+        
+        /* Student Summary Card */
+        .summary-card {
+            display: flex;
+            justify-content: space-around;
+            text-align: center;
+            padding: 15px;
+            background-color: #d1ecf1; /* Light info blue */
+            border: 1px solid #bee5eb;
+        }
+        .summary-item h4 {
+            margin: 0;
+            color: #0c5460;
+        }
+        .summary-item p {
+            font-size: 2em;
+            margin: 5px 0 0 0;
+            font-weight: bold;
+        }
+        
+        /* Parent Linking Table */
+        #parent-child-table th:nth-child(3), #parent-child-table td:nth-child(3) {
+            width: 150px;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <header class="header">
+            <div class="logo">
+                <h1>Electronic Catalog - EduVision</h1>
+            </div>
+            <nav class="nav">
+                <a href="#" onclick="showScreen('login-screen')">Home</a>
+                <a href="#" id="logout-link" class="logout-btn" style="display: none;">Log Out</a>
+            </nav>
+        </header>
+
+        <div id="login-screen">
+            <div class="login-card">
+                <section class="info-section">
+                    <h2>Integrated Educational Management System</h2>
+                    <p>The Electronic Catalog platform transforms communication between the school, students, and parents, increasing the transparency of the educational process.</p>
+                    <h3>Key Benefits</h3>
+                    <ul>
+                        <li>Real-Time Access to Grades and Absences (Parents/Students)</li>
+                        <li>Secure Teacher - Parent Messaging</li>
+                        <li>Automatic Generation of School Reports</li>
+                    </ul>
+                    <p style="margin-top: 30px;">Please log in to access the academic records.</p>
+                </section>
+
+                <section class="login-section">
+                    <h3 id="login-title">Catalog Login</h3>
+                    <div id="error-message"></div>
+                    <form id="login-form" onsubmit="handleLogin(event)"> 
+                        
+                        <div id="dynamic-form-fields">
+                            <div class="form-group">
+                                <label for="user_type">User Type</label>
+                                <select id="user_type" name="user_type">
+                                    <option value="teacher">Teacher</option>
+                                    <option value="parent">Parent/Guardian</option>
+                                    <option value="student">Student</option>
+                                    <option value="administrator">Administrator</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label for="username">Email / Username</label>
+                                <input type="text" id="username" name="username" required>
+                            </div>
+                            <div class="form-group">
+                                <label for="password">Password</label>
+                                <div class="password-container">
+                                    <input type="password" id="password" name="password" required>
+                                    <span class="password-toggle" id="togglePassword">Show</span>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="login-button-group" id="login-button-group">
+                            <button type="submit" class="btn" id="login-btn">Log In</button> 
+                            <button type="button" class="btn" id="signup-btn" onclick="handleSignUpSwitch()" style="background-color: #6c757d;">Sign Up</button>
+                        </div>
+                        
+                        <a href="#" class="forgot-password">Forgot password</a>
+                    </form>
+                </section>
+            </div>
+        </div>
+
+        <div id="teacher-dashboard" class="dashboard-screen">
+            <h2>Teacher Dashboard - Welcome, <span id="teacher-name"></span></h2>
+            <p>Select an action below to manage your classes. Your current role: Teacher.</p>
+            <div class="card" style="display: flex; justify-content: space-between;">
+                <button class="btn" style="width: 48%;" onclick="showScreen('grades-entry-screen', document.getElementById('teacher-name').textContent, 'teacher');">✏️ Enter Grades</button>
+                <button class="btn" style="width: 48%; background-color: #28a745;" onclick="showScreen('absences-view-screen', document.getElementById('teacher-name').textContent, 'teacher')">👀 View Absences</button>
+            </div>
+            <div class="card">
+                <h4>Your Assigned Classes</h4>
+                <p id="assigned-classes-display">Loading...</p>
+            </div>
+        </div>
+
+        <div id="parent-dashboard" class="dashboard-screen">
+            <h2>Parent/Guardian Dashboard - Welcome, <span id="parent-name"></span></h2>
+            <p>Here is the academic situation for your child(ren). Your current role: Parent.</p>
+            <div class="card">
+                <h4>Child's Status: <span id="parent-child-name">Loading...</span></h4>
+                <p id="parent-summary-text">Loading summary...</p>
+            </div>
+
+            <div id="parent-complaint-section" class="card complaint-box" style="display: none;">
+                <h4>⚠️ Important Teacher Notes</h4>
+                <p id="parent-complaint-text"></p>
+            </div>
+            <div class="card">
+                <h4>Recent Activity</h4>
+                <p>New Grade: **10** (History) - New Absence: **Tardy** (English)</p>
+            </div>
+        </div>
+
+        <div id="student-dashboard" class="dashboard-screen">
+            <h2>Student Portal - Welcome, <span id="student-name"></span></h2>
+            <p>Check your grades and attendance record. Your current role: <span id="current-role">Student</span>.</p>
+            
+            <div class="summary-card">
+                <div class="summary-item">
+                    <h4>Current Class</h4>
+                    <p id="student-class-display">N/A</p>
+                </div>
+                 <div class="summary-item">
+                    <h4>Current Avg. Grade</h4>
+                    <p id="student-avg-grade">--</p>
+                </div>
+                 <div class="summary-item">
+                    <h4>Total Absences</h4>
+                    <p id="student-total-absences">0</p>
+                </div>
+            </div>
+
+            <div class="card" style="margin-top: 20px;">
+                <h4>Detailed Academic Entries</h4>
+                <table id="student-grade-table" style="width: 100%;">
+                    <thead>
+                        <tr style="background-color: #ddd;">
+                            <th>Date</th>
+                            <th>Entry</th>
+                            <th>Teacher Note</th>
+                        </tr>
+                    </thead>
+                    <tbody id="student-entries-body">
+                        <tr><td colspan="3">No entries recorded.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+        
+        <div id="administrator-dashboard" class="dashboard-screen">
+            <h2>Administrator Dashboard - Welcome, <span id="administrator-name"></span></h2>
+            <p>System management access is available. Your current role: Administrator.</p>
+            <div class="card" style="display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px;">
+                <button class="btn" style="width: 32%; background-color: #007bff;" onclick="showScreen('class-management-screen');">⚙️ Manage Classes</button>
+                <button class="btn" style="width: 32%; background-color: #28a745;" onclick="showScreen('student-management-screen');">👤 Manage Students</button>
+                <button class="btn" style="width: 32%; background-color: #6c757d;" onclick="showScreen('teacher-assignment-screen');">🎓 Assign Classes</button>
+                
+                <button class="btn" style="width: 32%; background-color: #ffc107; color: #333;" onclick="showScreen('account-management-screen');">🔑 View All Accounts</button> 
+                <button class="btn" style="width: 32%; background-color: #9c27b0; color: white;" onclick="showScreen('parent-linking-screen');">🔗 Link Parents to Children</button> 
+                
+                <button class="btn" style="width: 32%; background-color: #17a2b8;" onclick="showScreen('teacher-account-screen');">➕ Create Teacher Account</button>
+                <button class="btn" style="width: 32%; background-color: #17a2b8;" onclick="showScreen('student-account-screen');">➕ Create Student Account</button>
+                <button class="btn" style="width: 32%; background-color: #17a2b8;" onclick="showScreen('parent-account-screen');">➕ Create Parent Account</button>
+            </div>
+            <div class="card">
+                <h4>System Status</h4>
+                <p>All core services are operational.</p>
+            </div>
+        </div>
+
+        <div id="class-management-screen" class="dashboard-screen">
+            <h2>⚙️ Class Management</h2>
+            <p>Add new classes or remove existing ones. This list defines the courses available for teachers.</p>
+            
+            <div class="card">
+                <h4>Add New Class</h4>
+                <div class="form-group" style="display: flex;">
+                    <input type="text" id="new-class-input" placeholder="e.g., Physics 12A">
+                    <button class="btn" style="width: 25%;" onclick="addClass()">Add Class</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4>Current Classes</h4>
+                <ul id="class-list" class="management-list">
+                    </ul>
+            </div>
+
+            <button class="btn" style="width: auto; margin-top: 20px; background-color: #6c757d;" onclick="showScreen('administrator-dashboard', document.getElementById('administrator-name').textContent, 'administrator')">← Back to Dashboard</button>
+        </div>
+        
+        <div id="student-management-screen" class="dashboard-screen">
+            <h2>👤 Student Management</h2>
+            <p>Add new students or remove existing ones. Note: The student needs an account to log in (use the **Create Student Account** screen).</p>
+            
+            <div class="card">
+                <h4>Add New Student Entry (Does NOT create login account)</h4>
+                <div class="form-group" style="display: flex; gap: 10px; align-items: center;">
+                    <input type="text" id="new-student-name" placeholder="Student Full Name" style="flex: 2;">
+                    <select id="new-student-class" style="flex: 1;">
+                        </select>
+                    <button class="btn" style="flex: 1; min-width: 100px;" onclick="addStudent()">Add Student Entry</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4>Current Students by Class (Academic Records List)</h4>
+                <div id="student-list-container">
+                    </div>
+            </div>
+
+            <button class="btn" style="width: auto; margin-top: 20px; background-color: #6c757d;" onclick="showScreen('administrator-dashboard', document.getElementById('administrator-name').textContent, 'administrator')">← Back to Dashboard</button>
+        </div>
+        
+        <div id="teacher-assignment-screen" class="dashboard-screen">
+            <h2>🎓 Teacher Assignment</h2>
+            <p>Assign classes to teachers to define their grading permissions and displayed classes.</p>
+            
+            <div class="card">
+                <h4>Assignment Form</h4>
+                <div class="assignment-group">
+                    <select id="teacher-select">
+                        </select>
+                    <select id="class-to-assign-select">
+                        </select>
+                    <button class="btn" style="background-color: var(--success-color);" onclick="assignClassToTeacher()">Assign Class</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4>Current Assignments</h4>
+                <div id="assignment-list-container">
+                    </div>
+            </div>
+
+            <button class="btn" style="width: auto; margin-top: 20px; background-color: #6c757d;" onclick="showScreen('administrator-dashboard', document.getElementById('administrator-name').textContent, 'administrator')">← Back to Dashboard</button>
+        </div>
+        
+        <div id="teacher-account-screen" class="dashboard-screen">
+            <h2>➕ Create Teacher Account</h2>
+            <p>Quickly provision a new Teacher account. Once created, use **Assign Classes** to grant permissions.</p>
+            <div class="card">
+                <form id="teacher-create-form" onsubmit="createAdminUser(event, 'Teacher')">
+                    <div class="form-group">
+                        <label for="teacher_name">Full Name</label>
+                        <input type="text" id="teacher_name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="teacher_email">Email / Username</label>
+                        <input type="email" id="teacher_email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="teacher_password">Initial Password</label>
+                        <input type="password" id="teacher_password" required>
+                    </div>
+                    <button type="submit" class="btn" style="background-color: #ffc107; color: #333;">Create Teacher Account</button>
+                </form>
+            </div>
+            <button class="btn" style="width: auto; margin-top: 20px; background-color: #6c757d;" onclick="showScreen('administrator-dashboard', document.getElementById('administrator-name').textContent, 'administrator')">← Back to Dashboard</button>
+        </div>
+        
+        <div id="student-account-screen" class="dashboard-screen">
+            <h2>➕ Create Student Account</h2>
+            <p>Provision a new Student account and link it to an existing academic record.</p>
+            <div class="card">
+                <form id="student-create-form" onsubmit="createAdminUser(event, 'Student')">
+                    <div class="form-group">
+                        <label for="student_full_name">Full Name</label>
+                        <input type="text" id="student_full_name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="student_email">Email / Username</label>
+                        <input type="email" id="student_email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="student_password">Initial Password</label>
+                        <input type="password" id="student_password" required>
+                    </div>
+                     <div class="form-group">
+                        <label for="student_academic_id">Link to Academic Record (ID)</label>
+                        <select id="student_academic_id" required>
+                           <option value="">Select Unlinked Student Record</option>
+                        </select>
+                         <p style="font-size: 0.8em; color: #6c757d; margin-top: 5px;">Only students without a login account are shown here. Use **Manage Students** to create a new record.</p>
+                    </div>
+                    <button type="submit" class="btn" style="background-color: #17a2b8;">Create Student Account</button>
+                </form>
+            </div>
+            <button class="btn" style="width: auto; margin-top: 20px; background-color: #6c757d;" onclick="showScreen('administrator-dashboard', document.getElementById('administrator-name').textContent, 'administrator')">← Back to Dashboard</button>
+        </div>
+        
+        <div id="parent-account-screen" class="dashboard-screen">
+            <h2>➕ Create Parent Account</h2>
+            <p>Provision a new Parent/Guardian account. Once created, use **Link Parents to Children** to grant access to a child's record.</p>
+            <div class="card">
+                <form id="parent-create-form" onsubmit="createAdminUser(event, 'Parent')">
+                    <div class="form-group">
+                        <label for="parent_full_name">Full Name</label>
+                        <input type="text" id="parent_full_name" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="parent_email">Email / Username</label>
+                        <input type="email" id="parent_email" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="parent_password">Initial Password</label>
+                        <input type="password" id="parent_password" required>
+                    </div>
+                    <button type="submit" class="btn" style="background-color: #9c27b0; color: white;">Create Parent Account</button>
+                </form>
+            </div>
+            <button class="btn" style="width: auto; margin-top: 20px; background-color: #6c757d;" onclick="showScreen('administrator-dashboard', document.getElementById('administrator-name').textContent, 'administrator')">← Back to Dashboard</button>
+        </div>
+
+
+        <div id="grades-entry-screen" class="dashboard-screen">
+            <h2>✏️ Enter Grades & Absences</h2>
+            <p>Click on a cell to record an entry. Remember to click 'Signature' to save your session.</p>
+            
+            <div class="card">
+                <div class="form-group" style="display: flex; gap: 20px;">
+                    <div style="flex: 1;">
+                        <label for="class-select">Select Class</label>
+                        <select id="class-select" style="width: 100%;" onchange="generateGradesGrid()">
+                            </select>
+                    </div>
+                    <div style="flex: 1;">
+                        <label for="start-date">Start Date</label>
+                        <input type="date" id="start-date" style="width: 100%;" onchange="generateGradesGrid()">
+                    </div>
+                    <div style="flex: 1;">
+                        <label for="end-date">End Date</label>
+                        <input type="date" id="end-date" style="width: 100%;" onchange="generateGradesGrid()">
+                    </div>
+                </div>
+                
+                <div style="overflow-x: auto; margin-top: 15px;">
+                    <table id="grades-grid">
+                        </table>
+                </div>
+            </div>
+
+            <button class="btn" style="width: auto; margin-top: 20px; background-color: #6c757d;" onclick="showScreen('teacher-dashboard', document.getElementById('teacher-name').textContent, 'teacher')">← Back to Dashboard</button>
+        </div>
+
+        <div id="absences-view-screen" class="dashboard-screen">
+            <h2>👀 View Absences</h2>
+            <p>Overview of unexcused student absences for your assigned classes, recorded in the system.</p>
+            <div class="card">
+                <h4>Absence Summary (All Recorded Absences)</h4>
+                <table style="width: 100%;">
+                    <thead>
+                        <tr style="background-color: #ddd;">
+                            <th>Student</th>
+                            <th>Class</th>
+                            <th>Date</th>
+                            <th>Note/Complaint</th>
+                        </tr>
+                    </thead>
+                    <tbody id="absences-table-body">
+                        </tbody>
+                </table>
+            </div>
+            <button class="btn" style="width: auto; margin-top: 20px; background-color: #6c757d;" onclick="showScreen('teacher-dashboard', document.getElementById('teacher-name').textContent, 'teacher')">← Back to Dashboard</button>
+        </div>
+        
+        <div id="account-management-screen" class="dashboard-screen">
+            <h2>🔑 Account Management (No Passwords Shown)</h2>
+            <p>View all registered user accounts, their roles, and associated details. Passwords are kept confidential for security.</p>
+            
+            <div class="card">
+                <h4>Registered Users</h4>
+                <table style="width: 100%;">
+                    <thead>
+                        <tr style="background-color: #ddd;">
+                            <th>Name</th>
+                            <th>Username / Email</th>
+                            <th>Role</th>
+                            <th>Details</th>
+                        </tr>
+                    </thead>
+                    <tbody id="user-list-body">
+                        </tbody>
+                </table>
+            </div>
+            <button class="btn" style="width: auto; margin-top: 20px; background-color: #6c757d;" onclick="showScreen('administrator-dashboard', document.getElementById('administrator-name').textContent, 'administrator')">← Back to Dashboard</button>
+        </div>
+        
+        <div id="parent-linking-screen" class="dashboard-screen">
+            <h2>🔗 Parent/Child Linking</h2>
+            <p>Link a Parent/Guardian account to their child's academic record ID to grant them access to grades and attendance.</p>
+            
+            <div class="card">
+                <h4>Create Link</h4>
+                <div class="assignment-group">
+                    <select id="parent-select">
+                        <option value="">Select Parent Account</option>
+                    </select>
+                    <select id="student-academic-id-select">
+                        <option value="">Select Student Academic ID</option>
+                    </select>
+                    <button class="btn" style="background-color: #9c27b0; color: white;" onclick="linkParentToChild()">Link Child</button>
+                </div>
+            </div>
+
+            <div class="card">
+                <h4>Current Parent-Child Links</h4>
+                <table id="parent-child-table" style="width: 100%;">
+                    <thead>
+                        <tr style="background-color: #ddd;">
+                            <th>Parent Name/Email</th>
+                            <th>Child Name (Academic ID)</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody id="parent-child-list-body">
+                        </tbody>
+                </table>
+            </div>
+
+            <button class="btn" style="width: auto; margin-top: 20px; background-color: #6c757d;" onclick="showScreen('administrator-dashboard', document.getElementById('administrator-name').textContent, 'administrator')">← Back to Dashboard</button>
+        </div>
+
+
+        <footer class="footer">
+            © 2024 EduVision LLC | Technical Support: contact@eduvision.com
+        </footer>
+    </div>
+
+    <div id="grade-modal" class="modal">
+      <div class="modal-content">
+        <span class="close" onclick="closeModal()">&times;</span>
+        <h3>Record Entry for <span id="modal-student-name"></span></h3>
+        <p>Date: <span id="modal-date"></span></p>
+        
+        <div class="form-group">
+            <label>Select Grade (1-10) / Status</label>
+            <div class="radio-group">
+                <div class="radio-item"><label for="grade-1">1</label><input type="radio" id="grade-1" name="grade-option" value="1"></div>
+                <div class="radio-item"><label for="grade-2">2</label><input type="radio" id="grade-2" name="grade-option" value="2"></div>
+                <div class="radio-item"><label for="grade-3">3</label><input type="radio" id="grade-3" name="grade-option" value="3"></div>
+                <div class="radio-item"><label for="grade-4">4</label><input type="radio" id="grade-4" name="grade-option" value="4"></div>
+                <div class="radio-item"><label for="grade-5">5</label><input type="radio" id="grade-5" name="grade-option" value="5"></div>
+                <div class="radio-item"><label for="grade-6">6</label><input type="radio" id="grade-6" name="grade-option" value="6"></div>
+                <div class="radio-item"><label for="grade-7">7</label><input type="radio" id="grade-7" name="grade-option" value="7"></div>
+                <div class="radio-item"><label for="grade-8">8</label><input type="radio" id="grade-8" name="grade-option" value="8"></div>
+                <div class="radio-item"><label for="grade-9">9</label><input type="radio" id="grade-9" name="grade-option" value="9"></div>
+                <div class="radio-item"><label for="grade-10">10</label><input type="radio" id="grade-10" name="grade-option" value="10"></div>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 5px; margin-top: 15px;">
+            <button class="btn" style="width: 30%; background-color: var(--success-color);" onclick="saveEntry('grade')">Record/Change Grade</button>
+            <button class="btn" style="width: 30%; background-color: var(--error-color);" onclick="saveEntry('absence')">Mark Absence (A)</button>
+            <button class="btn" style="width: 25%; background-color: #ffc107; color: #333;" onclick="saveEntry('note')">Save Note/Complaint</button>
+            <button class="btn" style="width: 15%; background-color: #6c757d;" onclick="saveEntry('remove')">Remove</button>
+        </div>
+        
+        <hr style="margin: 20px 0; border: 0; border-top: 1px solid #ccc;">
+        
+        <div class="form-group">
+            <label for="teacher-complaint">Private Teacher Note / Complaint (Will be visible to Parent)</label>
+            <textarea id="teacher-complaint" rows="3" style="width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box;"></textarea>
+            <p style="font-size: 0.8em; color: #6c757d; margin-top: 5px;">This note will be linked to this student for this date.</p>
+        </div>
+
+        <hr style="margin: 20px 0; border: 0; border-top: 1px solid #ccc;">
+
+        <button class="btn" style="background-color: var(--success-color);" onclick="saveGradesToStorage(); closeModal(); alert('Grades and Notes have been signed and permanently saved!');">✅ Signature (Save All)</button>
+      </div>
+    </div>
+
+
+    <script>
+        let currentCell = null;
+        let currentCellDate = null; 
+        let currentStudentId = null;
+        let currentTeacherUsername = null; 
+        let currentStudentUsername = null; 
+        let currentParentUsername = null;
+
+        // --- CONSTANTS AND MOCK DATA SETUP ---
+
+        const GRADES_STORAGE_KEY = 'eduVisionMockGrades';
+        const USERS_STORAGE_KEY = 'eduVisionMockUsers';
+        const CLASSES_STORAGE_KEY = 'eduVisionMockClasses';
+        const STUDENTS_STORAGE_KEY = 'eduVisionMockStudents';
+
+        const INITIAL_MOCK_USERS = {
+            "teacher@eduvision.com": {"password": "teacherpass", "role": "Teacher", "name": "Prof. Ionescu", "classes": ["Math 10A"]}, 
+            "teacher2@eduvision.com": {"password": "teacherpass", "role": "Teacher", "name": "Ms. Popescu", "classes": ["Computer Science 11B", "English Literature 9C"]},
+            "parent@eduvision.com": {"password": "parentpass", "role": "Parent", "name": "Mr. Popescu", "childAcademicId": 1}, // Linked by default
+            "student@eduvision.com": {"password": "studentpass", "role": "Student", "name": "Andrei Popescu", "academicId": 1}, 
+            "administrator@eduvision.com": {"password": "adminpass", "role": "Administrator", "name": "Ms. Popa"},
+        };
+        
+        let USERS = {}; 
+        
+        const INITIAL_MOCK_CLASSES = ["Math 10A", "Computer Science 11B", "English Literature 9C"];
+
+        const INITIAL_MOCK_STUDENTS = [
+            { id: 1, name: "Andrei Popescu", class: "Math 10A" },
+            { id: 2, name: "Maria Ionescu", class: "Math 10A" },
+            { id: 3, name: "Mihai Petrescu", class: "Math 10A" },
+            { id: 4, name: "Elena Dumitru", class: "Math 10A" },
+            { id: 5, name: "Alexandru Vlad", class: "Math 10A" },
+            { id: 6, name: "Cristina Munteanu", class: "Computer Science 11B" },
+            { id: 7, name: "Tudor Popa", class: "Computer Science 11B" },
+            { id: 8, name: "Raluca Stan", class: "English Literature 9C" },
+            { id: 9, name: "George Enescu", class: "English Literature 9C" },
+            { id: 10, name: "Ana Marin", class: "English Literature 9C" },
+        ];
+
+        const MOCK_DATA = {
+            classes: loadClassesFromStorage(),
+            students: loadStudentsFromStorage(),
+            entries: loadGradesFromStorage() 
+        };
+        
+        // --- LOCAL STORAGE FUNCTIONS ---
+
+        function loadUsersFromStorage() {
+            try {
+                const stored = localStorage.getItem(USERS_STORAGE_KEY);
+                const storedData = stored ? JSON.parse(stored) : {};
+
+                let finalUsers = {...INITIAL_MOCK_USERS};
+                for (const email in storedData) {
+                    finalUsers[email] = {...(finalUsers[email] || {}), ...storedData[email]};
+                }
+
+                // Initialize 'classes' array for any user with role 'Teacher' if it's missing
+                for (const email in finalUsers) {
+                    if (finalUsers[email].role === 'Teacher' && !finalUsers[email].classes) {
+                        finalUsers[email].classes = [];
+                    }
+                }
+                
+                return finalUsers;
+            } catch (e) {
+                console.error("Error loading users from Local Storage:", e);
+                return INITIAL_MOCK_USERS;
+            }
+        }
+
+        function saveUsersToStorage() {
+            try {
+                localStorage.setItem(USERS_STORAGE_KEY, JSON.stringify(USERS));
+            } catch (e) {
+                console.error("Error saving users to Local Storage:", e);
+                alert("Warning: Could not save user data to local storage. Changes may be lost.");
+            }
+        }
+        
+        function loadStudentsFromStorage() {
+            try {
+                const stored = localStorage.getItem(STUDENTS_STORAGE_KEY);
+                const data = stored ? JSON.parse(stored) : INITIAL_MOCK_STUDENTS;
+                return Array.isArray(data) ? data : INITIAL_MOCK_STUDENTS;
+            } catch (e) {
+                console.error("Error loading students from Local Storage:", e);
+                return INITIAL_MOCK_STUDENTS;
+            }
+        }
+
+        function saveStudentsToStorage() {
+            try {
+                localStorage.setItem(STUDENTS_STORAGE_KEY, JSON.stringify(MOCK_DATA.students));
+            } catch (e) {
+                console.error("Error saving students to Local Storage:", e);
+                alert("Warning: Could not save student data to local storage.");
+            }
+        }
+
+        function loadClassesFromStorage() {
+            try {
+                const stored = localStorage.getItem(CLASSES_STORAGE_KEY);
+                const data = stored ? JSON.parse(stored) : INITIAL_MOCK_CLASSES;
+                return Array.isArray(data) ? data : INITIAL_MOCK_CLASSES;
+            } catch (e) {
+                console.error("Error loading classes from Local Storage:", e);
+                return INITIAL_MOCK_CLASSES;
+            }
+        }
+
+        function saveClassesToStorage() {
+            try {
+                localStorage.setItem(CLASSES_STORAGE_KEY, JSON.stringify(MOCK_DATA.classes));
+            } catch (e) {
+                console.error("Error saving classes to Local Storage:", e);
+                alert("Warning: Could not save class data to local storage.");
+            }
+        }
+
+        function loadGradesFromStorage() {
+            try {
+                const stored = localStorage.getItem(GRADES_STORAGE_KEY);
+                const data = stored ? JSON.parse(stored) : {};
+                return typeof data === 'object' && data !== null ? data : {};
+            } catch (e) {
+                console.error("Error loading grades from Local Storage:", e);
+                return {};
+            }
+        }
+
+        function saveGradesToStorage() {
+            try {
+                localStorage.setItem(GRADES_STORAGE_KEY, JSON.stringify(MOCK_DATA.entries));
+            } catch (e) {
+                console.error("Error saving grades to Local Storage:", e);
+                alert("Warning: Could not save data to local storage. Data may be lost on refresh.");
+            }
+            populateParentDashboard(); 
+            populateStudentDashboard();
+        }
+
+        // --- UTILITY FUNCTIONS ---
+        
+        // Returns a list of student records (name, id, class) that DO NOT have a linked user account.
+        function getUnlinkedStudents() {
+            const linkedIds = Object.values(USERS)
+                                  .filter(u => u.role === 'Student' && u.academicId)
+                                  .map(u => u.academicId);
+            return MOCK_DATA.students.filter(s => !linkedIds.includes(s.id));
+        }
+
+        // --- TEACHER MODAL/GRADE MANAGEMENT FUNCTIONS ---
+
+        function openModal(cell, studentName, date, studentId) {
+            currentCell = cell;
+            currentCellDate = date;
+            currentStudentId = studentId;
+
+            document.getElementById('modal-student-name').textContent = studentName;
+            document.getElementById('modal-date').textContent = date;
+            
+            const entry = MOCK_DATA.entries[date] && MOCK_DATA.entries[date][studentId] ? MOCK_DATA.entries[date][studentId] : {};
+            const gradeValue = entry.value || '';
+            const complaintText = entry.complaint || '';
+
+            document.querySelectorAll('input[name="grade-option"]').forEach(radio => {
+                radio.checked = (radio.value === gradeValue);
+            });
+            
+            document.getElementById('teacher-complaint').value = complaintText;
+            
+            document.getElementById('grade-modal').style.display = 'block';
+        }
+
+        function closeModal() {
+            document.getElementById('grade-modal').style.display = 'none';
+            currentCell = null;
+            currentCellDate = null;
+            currentStudentId = null;
+        }
+
+        function updateCellDisplay(cell, value, complaint) {
+            const displayValue = value || '';
+            const color = (value === 'A') ? 'red' : 'blue';
+            const bgColor = (value === '') ? 'transparent' : '#f0f0ff';
+            const tooltip = complaint ? `\nNote: ${complaint}` : '';
+            
+            cell.textContent = displayValue;
+            cell.style.color = color;
+            cell.style.backgroundColor = bgColor;
+            cell.setAttribute('title', `${displayValue} ${tooltip}`);
+        }
+
+        function saveEntry(type) {
+            if (!currentCell || !currentCellDate || !currentStudentId) return;
+            
+            const date = currentCellDate;
+            const studentId = currentStudentId;
+            const complaint = document.getElementById('teacher-complaint').value.trim();
+
+            if (!MOCK_DATA.entries[date]) {
+                MOCK_DATA.entries[date] = {};
+            }
+            
+            let entry = MOCK_DATA.entries[date][studentId] || {};
+            let value = entry.value || ''; 
+            
+            if (type === 'grade') {
+                const selectedRadio = document.querySelector('input[name="grade-option"]:checked');
+                if (!selectedRadio) {
+                    alert('Please select a grade (1-10).');
+                    return;
+                }
+                value = selectedRadio.value;
+            } else if (type === 'absence') {
+                value = 'A';
+            } 
+
+            if (type === 'remove') {
+                if (!confirm(`Are you sure you want to completely remove the entry for ${currentCell.dataset.studentName} on ${date}?`)) {
+                    return;
+                }
+                // Completely remove the entry for this student/date
+                delete MOCK_DATA.entries[date][studentId];
+                if (Object.keys(MOCK_DATA.entries[date]).length === 0) {
+                    delete MOCK_DATA.entries[date]; 
+                }
+                updateCellDisplay(currentCell, '', complaint); 
+                closeModal();
+            } else {
+                MOCK_DATA.entries[date][studentId] = {
+                    value: value, 
+                    complaint: complaint
+                };
+                
+                if (type !== 'note') {
+                    updateCellDisplay(currentCell, value, complaint);
+                    closeModal();
+                } else {
+                    updateCellDisplay(currentCell, value, complaint);
+                    alert('Note/Complaint saved internally. Click "Signature" to permanently save!');
+                }
+            }
+
+            generateGradesGrid(); 
+            
+            // Save data and update affected dashboards (Parent and Student)
+            saveGradesToStorage();
+        }
+
+        // --- UTILITY FUNCTION FOR DATE RANGE ---
+        function getDatesInRange(startDateStr, endDateStr) {
+            const dates = [];
+            let currentDate = new Date(startDateStr + 'T00:00:00'); 
+            const endDate = new Date(endDateStr + 'T00:00:00');
+
+            if (isNaN(currentDate.getTime()) || isNaN(endDate.getTime()) || currentDate > endDate) {
+                return dates;
+            }
+
+            while (currentDate <= endDate) {
+                dates.push(currentDate.toISOString().split('T')[0]);
+                currentDate.setDate(currentDate.getDate() + 1);
+            }
+            return dates;
+        }
+
+
+        // --- GRID GENERATION FUNCTION ---
+
+        function generateGradesGrid() {
+            const selectedClass = document.getElementById('class-select').value;
+            const startDateStr = document.getElementById('start-date').value;
+            const endDateStr = document.getElementById('end-date').value;
+            const tableBody = document.getElementById('grades-grid');
+            
+            if (!selectedClass || !startDateStr || !endDateStr) {
+                tableBody.innerHTML = '<thead><tr><th colspan="2">Select a Class, Start Date, and End Date to view the grid.</th></tr></thead>';
+                return;
+            }
+            
+            const dates = getDatesInRange(startDateStr, endDateStr);
+            if (dates.length === 0) {
+                 tableBody.innerHTML = '<thead><tr><th colspan="2">Invalid date range selected.</th></tr></thead>';
+                return;
+            }
+            
+            const studentsInClass = MOCK_DATA.students.filter(s => s.class === selectedClass);
+            if (studentsInClass.length === 0) {
+                 tableBody.innerHTML = '<thead><tr><th colspan="2">No students found in this class.</th></tr></thead>';
+                return;
+            }
+
+            // 1. Build Table Header
+            let headerHtml = `<thead><tr><th>Student Name</th>`;
+            dates.forEach(dateStr => {
+                const dateObj = new Date(dateStr + 'T00:00:00');
+                const day = dateObj.getDate();
+                const month = dateObj.toLocaleString('en-US', { month: 'short' });
+                headerHtml += `<th>${month} ${day}</th>`;
+            });
+            headerHtml += `</tr></thead>`;
+
+            // 2. Build Table Body
+            let bodyHtml = `<tbody>`;
+            studentsInClass.forEach(student => {
+                bodyHtml += `<tr><td>${student.name}</td>`;
+                
+                dates.forEach(dateStr => {
+                    const entry = MOCK_DATA.entries[dateStr] && MOCK_DATA.entries[dateStr][student.id] ? MOCK_DATA.entries[dateStr][student.id] : {};
+                    const displayValue = entry.value || '';
+                    const color = (entry.value === 'A') ? 'red' : 'blue';
+                    const bgColor = (entry.value === '') ? 'transparent' : '#f0f0ff';
+                    const tooltip = entry.complaint ? `\nNote: ${entry.complaint}` : '';
+
+                    bodyHtml += `
+                        <td 
+                            class="grade-cell" 
+                            data-student-id="${student.id}" 
+                            data-student-name="${student.name}"
+                            data-date="${dateStr}"
+                            title="${displayValue} ${tooltip}"
+                            style="color: ${color}; background-color: ${bgColor};"
+                            onclick="openModal(this, '${student.name}', '${dateStr}', ${student.id})"
+                        >
+                            ${displayValue}
+                        </td>
+                    `;
+                });
+                
+                bodyHtml += `</tr>`;
+            });
+
+            bodyHtml += `</tbody>`;
+            
+            tableBody.innerHTML = headerHtml + bodyHtml;
+        }
+        
+        // --- TEACHER ABSENCE VIEW FUNCTIONS ---
+
+        function populateAbsenceView() {
+            const teacher = USERS[currentTeacherUsername];
+            if (!teacher || teacher.role !== 'Teacher') return;
+            
+            const assignedClasses = teacher.classes || [];
+            const absencesTableBody = document.getElementById('absences-table-body');
+            absencesTableBody.innerHTML = '';
+            
+            let allAbsences = [];
+
+            // Iterate through all grade entries (MOCK_DATA.entries)
+            for (const date in MOCK_DATA.entries) {
+                const dailyEntries = MOCK_DATA.entries[date];
+                for (const studentId in dailyEntries) {
+                    const entry = dailyEntries[studentId];
+                    if (entry.value === 'A') { // Check for Absence marker
+                        const student = MOCK_DATA.students.find(s => s.id == studentId);
+                        
+                        // Only show absences for classes assigned to the logged-in teacher
+                        if (student && assignedClasses.includes(student.class)) {
+                             allAbsences.push({
+                                studentName: student.name,
+                                studentClass: student.class,
+                                date: date,
+                                complaint: entry.complaint || 'None'
+                            });
+                        }
+                    }
+                }
+            }
+
+            if (allAbsences.length === 0) {
+                absencesTableBody.innerHTML = '<tr><td colspan="4">No student absences recorded for your assigned classes.</td></tr>';
+                return;
+            }
+
+            // Sort by date (most recent first)
+            allAbsences.sort((a, b) => new Date(b.date) - new Date(a.date));
+
+            allAbsences.forEach(abs => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${abs.studentName}</td>
+                    <td>${abs.studentClass}</td>
+                    <td>${abs.date}</td>
+                    <td>${abs.complaint}</td>
+                `;
+                absencesTableBody.appendChild(row);
+            });
+        }
+        
+        // --- PARENT DASHBOARD FUNCTIONS ---
+        
+        function populateParentDashboard() {
+            const parentUser = USERS[currentParentUsername];
+            const childId = parentUser ? parentUser.childAcademicId : null;
+
+            const childStatusElement = document.getElementById('parent-child-name');
+            const summaryTextElement = document.getElementById('parent-summary-text');
+            const complaintSection = document.getElementById('parent-complaint-section');
+            const complaintText = document.getElementById('parent-complaint-text');
+            
+            if (!childId) {
+                childStatusElement.textContent = 'No Child Linked';
+                summaryTextElement.textContent = 'Your account is not currently linked to a child\'s academic record. Please contact the school administrator.';
+                complaintSection.style.display = 'none';
+                return;
+            }
+            
+            const student = MOCK_DATA.students.find(s => s.id === childId);
+            
+            if (!student) {
+                childStatusElement.textContent = `Error: Child ID ${childId} not found in Academic Records.`;
+                summaryTextElement.textContent = 'The linked academic record no longer exists. Please contact the administrator to re-link your account.';
+                complaintSection.style.display = 'none';
+                return;
+            }
+
+            childStatusElement.textContent = `${student.name} (ID: ${childId}) - Class: ${student.class}`;
+
+            const entries = getStudentEntries(childId);
+            const stats = calculateStudentStats(entries);
+            
+            summaryTextElement.innerHTML = 
+                `Average Grade: **${stats.averageGrade}** | Total Grades: **${stats.totalGrades}** | Absences: **${stats.totalAbsences}**`;
+
+
+            let latestComplaint = null;
+            let complaintDate = null;
+            
+            const sortedDates = Object.keys(MOCK_DATA.entries).sort().reverse();
+
+            for (const date of sortedDates) {
+                // Ensure studentId is coerced to string for object lookup
+                const entry = MOCK_DATA.entries[date][String(childId)]; 
+                
+                if (entry && entry.complaint) {
+                    latestComplaint = entry.complaint;
+                    complaintDate = date;
+                    break; 
+                }
+            }
+            
+            if (latestComplaint) {
+                const dateFormatted = new Date(complaintDate).toLocaleDateString();
+                complaintText.innerHTML = `**Date: ${dateFormatted}**<br>${latestComplaint}`;
+                complaintSection.style.display = 'block';
+            } else {
+                complaintText.textContent = `No recent teacher notes or complaints for ${student.name}.`;
+                complaintSection.style.display = 'none'; 
+            }
+        }
+        
+        // --- STUDENT DASHBOARD FUNCTIONS ---
+        
+        function getStudentEntries(studentId) {
+             const studentIdStr = String(studentId);
+             let entries = [];
+             
+             // Iterate through all dates in MOCK_DATA.entries
+             for (const date in MOCK_DATA.entries) {
+                 if (MOCK_DATA.entries[date][studentIdStr]) {
+                     const entry = MOCK_DATA.entries[date][studentIdStr];
+                     entries.push({
+                         date: date,
+                         value: entry.value,
+                         complaint: entry.complaint
+                     });
+                 }
+             }
+             
+             // Sort by date (most recent first)
+             entries.sort((a, b) => new Date(b.date) - new Date(a.date));
+             return entries;
+        }
+        
+        function calculateStudentStats(entries) {
+            let totalGrades = 0;
+            let sumGrades = 0;
+            let totalAbsences = 0;
+            
+            entries.forEach(entry => {
+                const grade = parseInt(entry.value);
+                if (!isNaN(grade) && grade >= 1 && grade <= 10) {
+                    sumGrades += grade;
+                    totalGrades++;
+                } else if (entry.value === 'A') {
+                    totalAbsences++;
+                }
+            });
+
+            const averageGrade = totalGrades > 0 ? (sumGrades / totalGrades).toFixed(2) : '--';
+
+            return { totalGrades, sumGrades, totalAbsences, averageGrade };
+        }
+        
+        function populateStudentDashboard() {
+            const studentUser = USERS[currentStudentUsername];
+            if (!studentUser || studentUser.role !== 'Student' || !studentUser.academicId) {
+                document.getElementById('student-name').textContent = studentUser ? studentUser.name : 'Guest';
+                document.getElementById('student-entries-body').innerHTML = '<tr><td colspan="3">Academic record not linked. Contact administrator.</td></tr>';
+                document.getElementById('student-avg-grade').textContent = '--';
+                document.getElementById('student-total-absences').textContent = '0';
+                document.getElementById('student-class-display').textContent = 'N/A';
+                return;
+            }
+
+            const studentId = studentUser.academicId;
+            const studentRecord = MOCK_DATA.students.find(s => s.id === studentId);
+            
+            document.getElementById('student-name').textContent = studentUser.name;
+            document.getElementById('student-class-display').textContent = studentRecord ? studentRecord.class : 'N/A';
+
+            const entries = getStudentEntries(studentId);
+            const stats = calculateStudentStats(entries);
+            
+            document.getElementById('student-avg-grade').textContent = stats.averageGrade;
+            document.getElementById('student-total-absences').textContent = stats.totalAbsences;
+            
+            const entriesBody = document.getElementById('student-entries-body');
+            entriesBody.innerHTML = ''; 
+
+            if (entries.length === 0) {
+                 entriesBody.innerHTML = '<tr><td colspan="3">No grades or attendance records found.</td></tr>';
+                 return;
+            }
+
+            entries.forEach(entry => {
+                const isAbsence = entry.value === 'A';
+                const valueClass = isAbsence ? 'grade-entry-A' : (entry.value ? 'grade-entry-G' : '');
+                
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${entry.date}</td>
+                    <td class="${valueClass}">${entry.value || '-'}</td>
+                    <td>${entry.complaint || '-'}</td>
+                `;
+                entriesBody.appendChild(row);
+            });
+        }
+        
+        // --- ADMINISTRATOR CLASS MANAGEMENT FUNCTIONS ---
+
+        function renderClassList() {
+            const classListUl = document.getElementById('class-list');
+            classListUl.innerHTML = ''; 
+
+            MOCK_DATA.classes.forEach((cls) => {
+                const li = document.createElement('li');
+                li.innerHTML = `
+                    <span>${cls}</span>
+                    <div>
+                        <button class="btn" style="background-color: #dc3545; padding: 5px; width: auto;" onclick="removeClass('${cls}')">Remove</button>
+                    </div>
+                `;
+                classListUl.appendChild(li);
+            });
+        }
+        
+        function addClass() {
+            const input = document.getElementById('new-class-input');
+            const newClass = input.value.trim();
+
+            if (newClass && !MOCK_DATA.classes.includes(newClass)) {
+                MOCK_DATA.classes.push(newClass);
+                MOCK_DATA.classes.sort(); 
+                saveClassesToStorage();
+                renderClassList();
+                initStudentManagement(); // Re-populate class select in student management
+                initTeacherAssignment(); // Re-populate class select in assignment
+                input.value = '';
+            } else if (MOCK_DATA.classes.includes(newClass)) {
+                alert('This class already exists.');
+            } else {
+                alert('Please enter a valid class name.');
+            }
+        }
+
+        function removeClass(className) {
+            const studentsInClass = MOCK_DATA.students.filter(s => s.class === className);
+            if (studentsInClass.length > 0) {
+                alert(`Cannot remove class "${className}". ${studentsInClass.length} student(s) are still assigned to it. Please reassign or remove them first.`);
+                return;
+            }
+            
+            // Check if any teacher is assigned to this class
+            const assignedTeachers = Object.values(USERS).filter(u => u.role === 'Teacher' && u.classes && u.classes.includes(className));
+            if (assignedTeachers.length > 0) {
+                alert(`Cannot remove class "${className}". It is still assigned to ${assignedTeachers.length} teacher(s). Please unassign them first.`);
+                return;
+            }
+
+
+            if (confirm(`Are you sure you want to remove the class "${className}"? This will affect teacher grade entry.`)) {
+                const index = MOCK_DATA.classes.indexOf(className);
+                if (index > -1) {
+                    MOCK_DATA.classes.splice(index, 1);
+                    saveClassesToStorage();
+                    renderClassList();
+                    initStudentManagement(); // Re-populate class select in student management
+                    initTeacherAssignment(); // Re-populate class select in assignment
+                }
+            }
+        }
+        
+        // --- ADMINISTRATOR STUDENT MANAGEMENT FUNCTIONS ---
+
+        function initStudentManagement() {
+            const classSelect = document.getElementById('new-student-class');
+            classSelect.innerHTML = MOCK_DATA.classes.map(cls => `<option value="${cls}">${cls}</option>`).join('');
+            renderStudentList();
+        }
+
+        function renderStudentList() {
+            const container = document.getElementById('student-list-container');
+            container.innerHTML = '';
+
+            const studentsByClass = MOCK_DATA.classes.reduce((acc, cls) => {
+                acc[cls] = MOCK_DATA.students.filter(s => s.class === cls).sort((a, b) => a.name.localeCompare(b.name));
+                return acc;
+            }, {});
+            
+            // Get a list of student IDs that have associated login accounts
+            const accountIds = Object.values(USERS)
+                                   .filter(u => u.role === 'Student' && u.academicId)
+                                   .map(u => u.academicId);
+
+            let html = '';
+            for (const cls of MOCK_DATA.classes) {
+                const students = studentsByClass[cls];
+                html += `<h5>${cls} (${students.length} students)</h5>`;
+                if (students.length === 0) {
+                    html += `<ul class="management-list"><li>No students currently assigned to this class.</li></ul>`;
+                } else {
+                    html += `<ul class="management-list">`;
+                    students.forEach(student => {
+                        const hasAccount = accountIds.includes(student.id);
+                        const accountStatus = hasAccount ? '✅ Account Linked' : '❌ No Login Account';
+                        const statusColor = hasAccount ? '#28a745' : '#dc3545';
+                        
+                        html += `
+                            <li>
+                                <span>(ID: ${student.id}) ${student.name} <span style="font-size: 0.8em; color: ${statusColor}; margin-left: 10px;">${accountStatus}</span></span>
+                                <div>
+                                    <button class="btn" style="background-color: #dc3545; padding: 5px; width: auto;" onclick="removeStudent(${student.id}, '${student.name}')">Remove</button>
+                                </div>
+                            </li>
+                        `;
+                    });
+                    html += `</ul>`;
+                }
+            }
+            container.innerHTML = html;
+        }
+
+        function addStudent() {
+            const nameInput = document.getElementById('new-student-name');
+            const classSelect = document.getElementById('new-student-class');
+            const newName = nameInput.value.trim();
+            const newClass = classSelect.value;
+
+            if (!newName || !newClass) {
+                alert('Please enter the student\'s name and select a class.');
+                return;
+            }
+
+            const newId = MOCK_DATA.students.reduce((max, s) => Math.max(max, s.id), 0) + 1;
+
+            const newStudent = { id: newId, name: newName, class: newClass };
+            MOCK_DATA.students.push(newStudent);
+            saveStudentsToStorage();
+            
+            nameInput.value = '';
+            renderStudentList();
+            populateUnlinkedStudentsSelect(); // Update the student account dropdown
+            alert(`Student ACADEMIC ENTRY "${newName}" (ID: ${newId}) added to ${newClass}. NOTE: A login account must be created separately using this ID.`);
+        }
+
+        function removeStudent(studentId, studentName) {
+            if (!confirm(`Are you sure you want to permanently remove student academic record for "${studentName}" (ID: ${studentId})? ALL associated grades and notes will be lost. Any associated login account will no longer function.`)) {
+                return;
+            }
+            
+            const initialLength = MOCK_DATA.students.length;
+            MOCK_DATA.students = MOCK_DATA.students.filter(s => s.id !== studentId);
+            
+            if (MOCK_DATA.students.length === initialLength) {
+                alert('Error: Student not found.');
+                return;
+            }
+
+            // Remove all entries (grades/complaints) for this student
+            const studentIdStr = String(studentId);
+            for (const date in MOCK_DATA.entries) {
+                if (MOCK_DATA.entries[date][studentIdStr]) {
+                    delete MOCK_DATA.entries[date][studentIdStr];
+                    if (Object.keys(MOCK_DATA.entries[date]).length === 0) {
+                        delete MOCK_DATA.entries[date];
+                    }
+                }
+            }
+            
+            // Remove the link from any associated student user account AND parent user accounts
+            for (const email in USERS) {
+                if (USERS[email].role === 'Student' && USERS[email].academicId === studentId) {
+                    delete USERS[email].academicId; 
+                } else if (USERS[email].role === 'Parent' && USERS[email].childAcademicId === studentId) {
+                    delete USERS[email].childAcademicId;
+                }
+            }
+
+            saveStudentsToStorage();
+            saveGradesToStorage(); 
+            saveUsersToStorage();
+            renderStudentList();
+            populateUnlinkedStudentsSelect(); // Update the student account dropdown
+            initParentLinking(); // Update the parent linking list
+            alert(`Student academic record for "${studentName}" and all associated records have been removed. Any linked login accounts are now unlinked.`);
+        }
+
+        // --- ADMINISTRATOR TEACHER ASSIGNMENT FUNCTIONS ---
+        
+        function getTeachers() {
+            return Object.entries(USERS)
+                .filter(([email, user]) => user.role === 'Teacher')
+                .map(([email, user]) => ({ email, name: user.name, classes: user.classes || [] }));
+        }
+
+        function initTeacherAssignment() {
+            const teachers = getTeachers();
+            const teacherSelect = document.getElementById('teacher-select');
+            const classSelect = document.getElementById('class-to-assign-select');
+
+            // Populate Teacher Select
+            teacherSelect.innerHTML = teachers.map(t => `<option value="${t.email}">${t.name} (${t.email})</option>`).join('');
+            if (teachers.length === 0) {
+                 teacherSelect.innerHTML = `<option value="">No Teacher Accounts</option>`;
+            }
+
+
+            // Populate Class Select
+            classSelect.innerHTML = MOCK_DATA.classes.map(cls => `<option value="${cls}">${cls}</option>`).join('');
+            
+            renderTeacherAssignments();
+        }
+
+        function renderTeacherAssignments() {
+            const container = document.getElementById('assignment-list-container');
+            container.innerHTML = '';
+            const teachers = getTeachers();
+
+            let html = '';
+            if (teachers.length === 0) {
+                html = `<p>No teacher accounts found. Use the **Create Teacher Account** button to add teachers.</p>`;
+            } else {
+                html = `<ul class="management-list">`;
+                teachers.forEach(teacher => {
+                    const assignedClasses = teacher.classes.join(', ') || 'No classes assigned.';
+                    html += `<h5>${teacher.name} (${teacher.email})</h5>`;
+                    
+                    if (teacher.classes.length === 0) {
+                        html += `<ul class="management-list"><li>${assignedClasses}</li></ul>`;
+                    } else {
+                        html += `<ul class="management-list">`;
+                        teacher.classes.forEach(cls => {
+                            html += `
+                                <li>
+                                    <span>${cls}</span>
+                                    <div>
+                                        <button class="btn" style="background-color: #dc3545; padding: 5px; width: auto;" onclick="unassignClassFromTeacher('${teacher.email}', '${cls}')">Unassign</button>
+                                    </div>
+                                </li>
+                            `;
+                        });
+                        html += `</ul>`;
+                    }
+                });
+                html += `</ul>`;
+            }
+            container.innerHTML = html;
+        }
+
+        function assignClassToTeacher() {
+            const teacherSelect = document.getElementById('teacher-select');
+            const classSelect = document.getElementById('class-to-assign-select');
+            const teacherEmail = teacherSelect.value;
+            const className = classSelect.value;
+
+            if (!teacherEmail || !className) {
+                alert('Please select both a teacher and a class.');
+                return;
+            }
+
+            const teacher = USERS[teacherEmail];
+            if (!teacher) return;
+            
+            if (!teacher.classes) {
+                teacher.classes = [];
+            }
+
+            if (!teacher.classes.includes(className)) {
+                teacher.classes.push(className);
+                teacher.classes.sort();
+                saveUsersToStorage();
+                renderTeacherAssignments();
+                alert(`Class "${className}" assigned to ${teacher.name}.`);
+            } else {
+                alert(`Class "${className}" is already assigned to ${teacher.name}.`);
+            }
+        }
+        
+        function unassignClassFromTeacher(teacherEmail, className) {
+            if (!confirm(`Are you sure you want to unassign "${className}" from ${USERS[teacherEmail].name}?`)) {
+                return;
+            }
+            
+            const teacher = USERS[teacherEmail];
+            if (teacher && teacher.classes) {
+                const index = teacher.classes.indexOf(className);
+                if (index > -1) {
+                    teacher.classes.splice(index, 1);
+                    saveUsersToStorage();
+                    renderTeacherAssignments();
+                    alert(`Class "${className}" unassigned from ${teacher.name}.`);
+                }
+            }
+        }
+        
+        // --- ADMINISTRATOR ACCOUNT CREATION FUNCTIONS ---
+
+        function populateUnlinkedStudentsSelect() {
+            const select = document.getElementById('student_academic_id');
+            if (!select) return; // Exit if not on the screen
+
+            const unlinkedStudents = getUnlinkedStudents().sort((a, b) => a.name.localeCompare(b.name));
+            
+            select.innerHTML = `<option value="">Select Unlinked Student Record</option>`;
+            
+            if (unlinkedStudents.length === 0) {
+                select.innerHTML += `<option value="" disabled>-- All students have accounts --</option>`;
+            } else {
+                 unlinkedStudents.forEach(s => {
+                    select.innerHTML += `<option value="${s.id}">${s.name} (ID: ${s.id}, Class: ${s.class})</option>`;
+                });
+            }
+        }
+
+        function createAdminUser(e, role) {
+            e.preventDefault();
+            
+            let name, email, password, form;
+            let academicId = null; // Used for Student
+            
+            if (role === 'Teacher') {
+                name = document.getElementById('teacher_name').value.trim();
+                email = document.getElementById('teacher_email').value.trim().toLowerCase();
+                password = document.getElementById('teacher_password').value.trim();
+                form = document.getElementById('teacher-create-form');
+            } else if (role === 'Student') {
+                name = document.getElementById('student_full_name').value.trim();
+                email = document.getElementById('student_email').value.trim().toLowerCase();
+                password = document.getElementById('student_password').value.trim();
+                
+                const idValue = document.getElementById('student_academic_id').value;
+                academicId = parseInt(idValue);
+                form = document.getElementById('student-create-form');
+                
+                if (!idValue) {
+                    alert('Please select an academic record to link the student account.');
+                    return;
+                }
+            } else if (role === 'Parent') {
+                name = document.getElementById('parent_full_name').value.trim();
+                email = document.getElementById('parent_email').value.trim().toLowerCase();
+                password = document.getElementById('parent_password').value.trim();
+                form = document.getElementById('parent-create-form');
+            } else {
+                return;
+            }
+
+            if (USERS[email]) {
+                alert(`Error: The email ${email} is already in use by a ${USERS[email].role} account.`);
+                return;
+            }
+            
+            if (!name || !email || !password || (role === 'Student' && (isNaN(academicId) || academicId <= 0))) {
+                 alert('All fields must be filled out correctly.');
+                 return;
+            }
+            
+            if (role === 'Student' && !MOCK_DATA.students.find(s => s.id === academicId)) {
+                alert(`Error: Academic ID ${academicId} does not exist in the Student Records list.`);
+                return;
+            }
+
+
+            const newUser = {
+                password: password,
+                role: role, 
+                name: name
+            };
+
+            if (role === 'Teacher') {
+                newUser.classes = [];
+            } else if (role === 'Student') {
+                newUser.academicId = academicId; 
+            }
+            // Note: Parent accounts are linked in the separate linking screen
+
+            USERS[email] = newUser;
+            saveUsersToStorage();
+            form.reset();
+
+            if (role === 'Student') {
+                 alert(`✅ Success! Student Account created for ${name} (${email}), linked to Academic ID ${academicId}.`);
+                 renderStudentList(); // Updates status in Manage Students
+                 populateUnlinkedStudentsSelect(); // Updates the dropdown itself
+            } else if (role === 'Teacher') {
+                alert(`✅ Success! Teacher Account created for ${name} (${email}). Now use 'Assign Classes' to grant permissions.`);
+                initTeacherAssignment();
+            } else if (role === 'Parent') {
+                alert(`✅ Success! Parent Account created for ${name} (${email}). Now use 'Link Parents to Children' to grant access.`);
+                initParentLinking();
+            }
+            
+            populateAccountManagement(); // Update the master list
+        }
+        
+        // --- ADMINISTRATOR ACCOUNT MANAGEMENT FUNCTIONS ---
+        
+        function populateAccountManagement() {
+            const userListBody = document.getElementById('user-list-body');
+            userListBody.innerHTML = '';
+            
+            const usersArray = Object.entries(USERS).map(([email, user]) => ({
+                email,
+                name: user.name,
+                role: user.role,
+                classes: user.classes,
+                academicId: user.academicId, // Student link
+                childAcademicId: user.childAcademicId // Parent link
+            }));
+
+            if (usersArray.length === 0) {
+                 userListBody.innerHTML = '<tr><td colspan="4">No user accounts registered.</td></tr>';
+                 return;
+            }
+
+            usersArray.forEach(user => {
+                let details = '';
+                if (user.role === 'Teacher' && user.classes) {
+                    details = `Classes: ${user.classes.join(', ') || 'N/A'}`;
+                } else if (user.role === 'Student' && user.academicId) {
+                    details = `Academic ID: ${user.academicId}`;
+                } else if (user.role === 'Administrator') {
+                    details = 'Full System Access';
+                } else if (user.role === 'Parent') {
+                    details = user.childAcademicId ? `Linked to Child ID: ${user.childAcademicId}` : 'No Child Linked';
+                }
+
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${user.name || '-'}</td>
+                    <td>${user.email}</td>
+                    <td><span style="font-weight: bold; color: ${user.role === 'Administrator' ? '#dc3545' : (user.role === 'Teacher' ? '#007bff' : (user.role === 'Parent' ? '#9c27b0' : '#28a745'))}">${user.role}</span></td>
+                    <td>${details}</td>
+                `;
+                userListBody.appendChild(row);
+            });
+        }
+        
+        // --- ADMINISTRATOR PARENT/CHILD LINKING FUNCTIONS ---
+
+        function initParentLinking() {
+            const parentSelect = document.getElementById('parent-select');
+            const studentIdSelect = document.getElementById('student-academic-id-select');
+            
+            // 1. Populate Parent Select
+            const parents = Object.entries(USERS)
+                .filter(([email, user]) => user.role === 'Parent')
+                .map(([email, user]) => ({ email, name: user.name }));
+            
+            parentSelect.innerHTML = `<option value="">Select Parent Account</option>` + 
+                parents.map(p => `<option value="${p.email}">${p.name} (${p.email})</option>`).join('');
+
+            // 2. Populate Student ID Select (All academic records)
+            const students = MOCK_DATA.students.sort((a, b) => a.id - b.id);
+
+            studentIdSelect.innerHTML = `<option value="">Select Student Academic ID</option>` + 
+                students.map(s => `<option value="${s.id}">${s.name} (ID: ${s.id})</option>`).join('');
+            
+            renderParentChildList();
+        }
+
+        function renderParentChildList() {
+            const tableBody = document.getElementById('parent-child-list-body');
+            tableBody.innerHTML = '';
+
+            const parentLinks = Object.entries(USERS)
+                .filter(([email, user]) => user.role === 'Parent' && user.childAcademicId)
+                .map(([email, user]) => {
+                    const student = MOCK_DATA.students.find(s => s.id === user.childAcademicId);
+                    return {
+                        parentEmail: email,
+                        parentName: user.name,
+                        childId: user.childAcademicId,
+                        childName: student ? student.name : `[ID ${user.childAcademicId} - Not Found]`
+                    };
+                });
+            
+            if (parentLinks.length === 0) {
+                 tableBody.innerHTML = '<tr><td colspan="3">No parent accounts are currently linked to a child.</td></tr>';
+                 return;
+            }
+
+            parentLinks.forEach(link => {
+                const row = document.createElement('tr');
+                row.innerHTML = `
+                    <td>${link.parentName} (${link.parentEmail})</td>
+                    <td>${link.childName} (ID: ${link.childId})</td>
+                    <td><button class="btn" style="background-color: #dc3545; padding: 5px; width: auto;" onclick="unlinkParentFromChild('${link.parentEmail}')">Unlink</button></td>
+                `;
+                tableBody.appendChild(row);
+            });
+        }
+        
+        function linkParentToChild() {
+            const parentEmail = document.getElementById('parent-select').value;
+            const childId = parseInt(document.getElementById('student-academic-id-select').value);
+
+            if (!parentEmail || isNaN(childId)) {
+                alert('Please select a Parent account and a Student Academic ID.');
+                return;
+            }
+
+            const parentUser = USERS[parentEmail];
+            const childStudent = MOCK_DATA.students.find(s => s.id === childId);
+
+            if (!parentUser || parentUser.role !== 'Parent') {
+                 alert('Invalid Parent account selected.');
+                 return;
+            }
+            if (!childStudent) {
+                 alert(`Student Academic ID ${childId} not found.`);
+                 return;
+            }
+            
+            // Check if this student is already linked to another parent
+            const existingLink = Object.values(USERS).find(u => u.role === 'Parent' && u.childAcademicId === childId);
+            if (existingLink && existingLink.email !== parentEmail) {
+                if (!confirm(`Student ${childStudent.name} (ID: ${childId}) is already linked to ${existingLink.name} (${existingLink.email}). Do you want to overwrite this link and assign it to ${parentUser.name}?`)) {
+                    return;
+                }
+            }
+
+
+            parentUser.childAcademicId = childId;
+            saveUsersToStorage();
+            renderParentChildList();
+            populateAccountManagement(); // Update account listing
+            alert(`✅ Link successful: ${parentUser.name} is now linked to ${childStudent.name} (ID: ${childId}).`);
+        }
+
+        function unlinkParentFromChild(parentEmail) {
+            const parentUser = USERS[parentEmail];
+            if (!parentUser || parentUser.role !== 'Parent' || !parentUser.childAcademicId) {
+                alert('Error: Parent user not found or already unlinked.');
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to UNLINK this parent account (${parentUser.name}) from their child's academic record (ID: ${parentUser.childAcademicId})?`)) {
+                return;
+            }
+
+            delete parentUser.childAcademicId;
+            saveUsersToStorage();
+            renderParentChildList();
+            populateAccountManagement(); // Update account listing
+            alert(`Link removed. ${parentUser.name} no longer has access to a child's record.`);
+        }
+
+
+        // --- LOGIN/SIGNUP FEATURE FUNCTIONS ---
+
+        let originalFormHTML = ''; 
+        
+        function attachPasswordToggleListener() {
+            const togglePassword = document.getElementById('togglePassword');
+            if (togglePassword) {
+                togglePassword.onclick = function (e) {
+                    const passwordField = document.getElementById('password') || document.getElementById('reg_password');
+                    if (passwordField) {
+                        const type = passwordField.getAttribute('type') === 'password' ? 'text' : 'password';
+                        passwordField.setAttribute('type', type);
+                        this.textContent = type === 'password' ? 'Show' : 'Hide';
+                    }
+                };
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault(); 
+
+            const usernameField = document.getElementById('username');
+            const passwordField = document.getElementById('password');
+            const userTypeField = document.getElementById('user_type');
+            const errorMessage = document.getElementById('error-message');
+            errorMessage.style.display = 'none';
+
+            const username = usernameField.value.trim().toLowerCase();
+            const password = passwordField.value.trim();
+            const user_type = userTypeField.value.toLowerCase();
+
+            if (!username || !password) {
+                errorMessage.textContent = 'The Username / Email and Password fields are required.';
+                errorMessage.style.backgroundColor = '#f8d7da';
+                errorMessage.style.color = '#721c24';
+                errorMessage.style.display = 'block';
+                return;
+            }
+            
+            const userRecord = USERS[username];
+
+            if (userRecord && userRecord.password === password) {
+                if (userRecord.role.toLowerCase() === user_type) {
+                    
+                    // Set active user context
+                    currentStudentUsername = (userRecord.role.toLowerCase() === 'student') ? username : null;
+                    currentTeacherUsername = (userRecord.role.toLowerCase() === 'teacher') ? username : null;
+                    currentParentUsername = (userRecord.role.toLowerCase() === 'parent') ? username : null;
+
+                    document.getElementById('login-form').reset();
+                    showScreen(user_type + '-dashboard', userRecord.name, userRecord.role);
+                } else {
+                    errorMessage.textContent = `Login successful, but role mismatch. Your account is a ${userRecord.role}, not a ${user_type.charAt(0).toUpperCase() + user_type.slice(1)}.`;
+                    errorMessage.style.backgroundColor = '#fff3cd'; 
+                    errorMessage.style.color = '#856404';
+                    errorMessage.style.display = 'block';
+                }
+            } else {
+                errorMessage.textContent = "Invalid username or password.";
+                errorMessage.style.backgroundColor = '#f8d7da';
+                errorMessage.style.color = '#721c24';
+                errorMessage.style.display = 'block';
+            }
+        }
+
+        function handleSignUpSwitch() {
+            const formFields = document.getElementById('dynamic-form-fields');
+            const loginTitle = document.getElementById('login-title');
+            const loginBtn = document.getElementById('login-btn');
+            const signUpBtn = document.getElementById('signup-btn');
+            const errorMessage = document.getElementById('error-message');
+
+            if (!originalFormHTML) {
+                originalFormHTML = formFields.innerHTML;
+            }
+            
+            loginTitle.textContent = 'User Registration (Public)';
+            errorMessage.style.display = 'none';
+            errorMessage.textContent = '';
+            
+            formFields.innerHTML = `
+                <div class="form-group">
+                    <label for="full_name">Full Name</label>
+                    <input type="text" id="full_name" name="full_name" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg_user_type">User Type</label>
+                    <select id="reg_user_type" name="reg_user_type">
+                        <option value="parent">Parent/Guardian</option>
+                        <option value="student">Student</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="reg_username">Email / Username</label>
+                    <input type="email" id="reg_username" name="reg_username" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg_password">Password</label>
+                    <div class="password-container">
+                        <input type="password" id="reg_password" name="reg_password" required>
+                        <span class="password-toggle" id="togglePassword">Show</span>
+                    </div>
+                </div>
+                <div id="student-academic-id-group" class="form-group" style="display:none; margin-top: 10px;">
+                    <label for="reg_academic_id">Student Academic ID (Required for Student Role)</label>
+                    <input type="number" id="reg_academic_id" placeholder="ID Number">
+                    <p style="font-size: 0.8em; color: #6c757d; margin-top: 5px;">You must use the ID provided by the school administration.</p>
+                </div>
+            `;
+            
+            document.getElementById('reg_user_type').addEventListener('change', function() {
+                document.getElementById('student-academic-id-group').style.display = 
+                    this.value === 'student' ? 'block' : 'none';
+            });
+            document.getElementById('reg_user_type').dispatchEvent(new Event('change')); // Initial check
+
+            loginBtn.textContent = 'Register';
+            loginBtn.type = 'button'; 
+            loginBtn.onclick = registerUser; 
+            
+            signUpBtn.textContent = 'Back to Log In';
+            signUpBtn.style.backgroundColor = '#6c757d'; 
+            signUpBtn.onclick = handleLogInSwitch;
+
+            attachPasswordToggleListener(); 
+        }
+
+        function handleLogInSwitch() {
+            const formFields = document.getElementById('dynamic-form-fields');
+            const loginTitle = document.getElementById('login-title');
+            const loginBtn = document.getElementById('login-btn');
+            const signUpBtn = document.getElementById('signup-btn');
+
+            loginTitle.textContent = 'Catalog Login';
+            
+            formFields.innerHTML = originalFormHTML;
+            
+            loginBtn.textContent = 'Log In';
+            loginBtn.type = 'submit'; 
+            loginBtn.onclick = null; 
+            
+            signUpBtn.textContent = 'Sign Up';
+            signUpBtn.style.backgroundColor = '#6c757d'; 
+            signUpBtn.onclick = handleSignUpSwitch;
+            
+            attachPasswordToggleListener(); 
+        }
+
+        function registerUser() {
+            const fullName = document.getElementById('full_name').value.trim();
+            const reg_user_type = document.getElementById('reg_user_type').value;
+            const reg_username = document.getElementById('reg_username').value.trim().toLowerCase();
+            const reg_password = document.getElementById('reg_password').value.trim();
+            const errorMessage = document.getElementById('error-message');
+            errorMessage.style.display = 'none';
+
+            if (!fullName || !reg_username || !reg_password) {
+                errorMessage.style.backgroundColor = '#f8d7da';
+                errorMessage.style.color = '#721c24';
+                errorMessage.textContent = 'All fields are required for registration.';
+                errorMessage.style.display = 'block';
+                return;
+            }
+            
+            if (USERS[reg_username]) {
+                errorMessage.style.backgroundColor = '#f8d7da';
+                errorMessage.style.color = '#721c24';
+                errorMessage.textContent = 'This email/username is already registered.';
+                errorMessage.style.display = 'block';
+                return;
+            }
+
+            const role = reg_user_type.charAt(0).toUpperCase() + reg_user_type.slice(1);
+            const newUser = {
+                password: reg_password,
+                role: role, 
+                name: fullName
+            };
+            
+            if (role === 'Student') {
+                const academicIdInput = document.getElementById('reg_academic_id').value.trim();
+                const academicId = parseInt(academicIdInput);
+                
+                if (isNaN(academicId) || academicId <= 0 || !MOCK_DATA.students.find(s => s.id === academicId)) {
+                     errorMessage.style.backgroundColor = '#f8d7da';
+                     errorMessage.style.color = '#721c24';
+                     errorMessage.textContent = 'Invalid or missing Student Academic ID. You must provide a valid ID from the school to register as a student.';
+                     errorMessage.style.display = 'block';
+                     return;
+                }
+                
+                // IMPORTANT: Public registration needs to check if the ID is already linked!
+                const isAlreadyLinked = Object.values(USERS).some(u => u.role === 'Student' && u.academicId === academicId);
+                if (isAlreadyLinked) {
+                    errorMessage.style.backgroundColor = '#f8d7da';
+                    errorMessage.style.color = '#721c24';
+                    errorMessage.textContent = `The Academic ID ${academicId} is already linked to another Student account. Contact the administrator if this is an error.`;
+                    errorMessage.style.display = 'block';
+                    return;
+                }
+                
+                newUser.academicId = academicId;
+            }
+
+
+            USERS[reg_username] = newUser;
+            saveUsersToStorage();
+
+            errorMessage.style.backgroundColor = '#d4edda';
+            errorMessage.style.color = '#155724';
+            errorMessage.textContent = `✅ Success! User ${fullName} registered as ${role}. Please log in using your new credentials.`;
+            
+            if (role === 'Parent') {
+                errorMessage.textContent += " NOTE: An administrator must link your account to your child's record.";
+            }
+
+            errorMessage.style.display = 'block';
+
+            setTimeout(handleLogInSwitch, 3000);
+        }
+
+
+        // --- INITIALIZATION AND NAVIGATION FUNCTIONS ---
+
+
+        function initGradeScreen() {
+            const classSelect = document.getElementById('class-select');
+            const startDateInput = document.getElementById('start-date');
+            const endDateInput = document.getElementById('end-date');
+
+            const teacher = USERS[currentTeacherUsername];
+            const assignedClasses = (teacher && teacher.classes) ? teacher.classes : [];
+
+            // Clear and repopulate class options using the teacher's assigned classes
+            classSelect.innerHTML = assignedClasses.map(cls => `<option value="${cls}">${cls}</option>`).join('');
+            if (assignedClasses.length === 0) {
+                 classSelect.innerHTML = `<option value="">No classes assigned</option>`;
+            }
+
+            const today = new Date();
+            const lastWeek = new Date();
+            lastWeek.setDate(today.getDate() - 7);
+
+            const formatDate = (date) => date.toISOString().split('T')[0];
+            
+            startDateInput.value = formatDate(lastWeek);
+            endDateInput.value = formatDate(today);
+
+            generateGradesGrid();
+        }
+
+        function populateTeacherDashboard() {
+            const teacher = USERS[currentTeacherUsername];
+            const assignedClasses = (teacher && teacher.classes && teacher.classes.length > 0) ? teacher.classes.join(', ') : 'No classes assigned. Contact administration.';
+            document.getElementById('assigned-classes-display').textContent = assignedClasses;
+        }
+
+        function initAdminScreens() {
+            populateUnlinkedStudentsSelect();
+            initStudentManagement();
+            initTeacherAssignment();
+            initParentLinking();
+        }
+
+        function showScreen(screenId, name, role) {
+            // Hide ALL screens 
+            document.querySelectorAll('.dashboard-screen').forEach(el => el.style.display = 'none');
+            document.getElementById('login-screen').style.display = 'none';
+
+            // Show the requested screen
+            const targetScreen = document.getElementById(screenId);
+            if (targetScreen) {
+                targetScreen.style.display = 'block';
+            } else {
+                // Fallback to a default screen if an invalid screenId is passed
+                document.getElementById('login-screen').style.display = 'block';
+                return;
+            }
+
+            if (screenId === 'teacher-dashboard') {
+                populateTeacherDashboard();
+            } else if (screenId === 'grades-entry-screen') {
+                initGradeScreen();
+            } else if (screenId === 'absences-view-screen') {
+                populateAbsenceView();
+            } else if (screenId === 'parent-dashboard') {
+                populateParentDashboard(); 
+            } else if (screenId === 'student-dashboard') {
+                populateStudentDashboard();
+            } else if (screenId === 'administrator-dashboard') {
+                 initAdminScreens(); // Initialize data for all admin sub-screens upon entering dashboard
+            } else if (screenId === 'class-management-screen') {
+                renderClassList();
+            } else if (screenId === 'student-management-screen') {
+                initStudentManagement();
+            } else if (screenId === 'teacher-assignment-screen') {
+                initTeacherAssignment();
+            } else if (screenId === 'account-management-screen') {
+                populateAccountManagement();
+            } else if (screenId === 'parent-linking-screen') {
+                initParentLinking();
+            } else if (screenId === 'student-account-screen') {
+                populateUnlinkedStudentsSelect();
+            }
+
+
+            if (name) {
+                document.getElementById('teacher-name') && (document.getElementById('teacher-name').textContent = name);
+                document.getElementById('parent-name') && (document.getElementById('parent-name').textContent = name);
+                document.getElementById('administrator-name') && (document.getElementById('administrator-name').textContent = name);
+                document.getElementById('student-name') && (document.getElementById('student-name').textContent = name);
+
+                document.getElementById('current-role') && (document.getElementById('current-role').textContent = role);
+                
+                document.getElementById('logout-link').style.display = 'block';
+            } else if (screenId === 'login-screen') {
+                document.getElementById('logout-link').style.display = 'none';
+                document.getElementById('login-form').reset();
+                currentTeacherUsername = null; 
+                currentStudentUsername = null;
+                currentParentUsername = null;
+            }
+        }
+
+        document.addEventListener('DOMContentLoaded', () => {
+            USERS = loadUsersFromStorage();
+
+            const logoutLink = document.getElementById('logout-link');
+
+            originalFormHTML = document.getElementById('dynamic-form-fields').innerHTML;
+            
+            showScreen('login-screen');
+            attachPasswordToggleListener();
+
+            logoutLink.addEventListener('click', (e) => {
+                e.preventDefault();
+                showScreen('login-screen');
+                document.getElementById('error-message').style.display = 'none';
+                document.getElementById('login-title').textContent = 'Catalog Login';
+                handleLogInSwitch(); 
+            });
+        });
+    </script>
+</body>
+</html>
